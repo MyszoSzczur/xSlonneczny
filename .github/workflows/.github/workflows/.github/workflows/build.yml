@@ -1,0 +1,24 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip AngelClient-0.1-client.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 9.2.1 }
+      - run: gradle build
+        working-directory: AngelClient
+      - name: Package Angel Client
+        working-directory: AngelClient
+        run: |
+          mkdir -p pack/overrides/mods
+          cp build/libs/angel-client-0.1.0.jar pack/overrides/mods/
+          curl -fL -o pack/overrides/mods/fabric-api.jar "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.1%2B1.21.11/fabric-api-0.141.1%2B1.21.11.jar"
+          echo '{"formatVersion":1,"game":"minecraft","versionId":"0.1.0","name":"Angel Client","files":[],"dependencies":{"minecraft":"1.21.11","fabric-loader":"0.18.4"}}' > pack/modrinth.index.json
+          cd pack && zip -r ../AngelClient.mrpack .
+      - uses: actions/upload-artifact@v4
+        with: { name: angel-client, path: AngelClient/AngelClient.mrpack }
